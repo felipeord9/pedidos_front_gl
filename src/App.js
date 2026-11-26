@@ -20,6 +20,7 @@ import Navbar from './components/Navbar';
 import PrivateRoute from "./components/PrivateRoute";
 import Requests from './pages/requests';
 import ExcelClientsPos from './pages/SubirExcelClientsPos';
+import Inventario from './pages/Inventario';
 import { AuthContextProvider } from './context/authContext';
 import { ClientContextProvider } from "./context/clientContext";
 import "./App.css";
@@ -50,6 +51,7 @@ function App() {
               <Route path='/pos/vendedores' element={<PrivateRoute component={Sellers} />} />
               <Route path='/commercial/catalog' element={<PrivateRoute component={CommercialCatalog} />} />
               <Route path='/criterio' element={<PrivateRoute component={Criterio} />} />
+              <Route path='/inventario' element={<PrivateRoute component={Inventario} />} />
               <Route path='/show/product/:id' element={<PrivateRoute component={ShowProductCatalog} />} />
               <Route path='/cambiar/contrasena' element={<PrivateRoute component={ChangePassword} />} />
               <Route path='/enviar/recuperacion' element={<SendRecoveryPassword/>} />

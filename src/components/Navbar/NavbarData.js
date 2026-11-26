@@ -5,6 +5,7 @@ import * as LiaIcons from "react-icons/lia"
 import { MdRequestPage } from "react-icons/md";
 import { HiBuildingStorefront } from "react-icons/hi2";
 import { GrCatalog } from "react-icons/gr";
+import { MdSyncProblem } from "react-icons/md";
 
 export const NavBarData = [
   {
@@ -62,6 +63,13 @@ export const NavBarData = [
     icon: <GrCatalog />,
     cName: "nav-text",
     access: ['admin', 'comercial', 'vendedor']
+  },
+  {
+    title: "Rotación",
+    path: "/inventario",
+    icon: <MdSyncProblem />,
+    cName: "nav-text",
+    access: ['admin', 'agencia']
   },
   {
     title: "Usuarios",
