@@ -5,7 +5,10 @@ import AuthContext from "../../context/authContext";
 import { useNavigate } from "react-router-dom";
 import { GrUpdate } from "react-icons/gr";
 import "bootstrap-icons/font/bootstrap-icons.css";
+import * as FaIcons from "react-icons/fa";
+import { saveAs } from "file-saver";
 import Swal from "sweetalert2";
+import * as XLSX from "xlsx";
 import './styles.css'
 
 const Inventario = () => {
@@ -645,6 +648,152 @@ const Inventario = () => {
         : <i className="bi bi-sort-down ms-1"></i>;
   };
 
+  // Función para aplicar estilos a los títulos
+  const applyStylesToHeaders = (worksheet, data) => {
+    if (!data.length) return;
+
+    const headers = Object.keys(data[0]);
+
+    const range = XLSX.utils.decode_range(worksheet["!ref"]);
+
+    // Estilos de encabezados
+    for (let C = range.s.c; C <= range.e.c; ++C) {
+      const cellAddress = XLSX.utils.encode_cell({ r: 0, c: C });
+
+      if (!worksheet[cellAddress]) continue;
+
+      worksheet[cellAddress].s = {
+        font: {
+          bold: true,
+          color: { rgb: "FFFFFF" }
+        },
+        alignment: {
+          horizontal: "center",
+          vertical: "center"
+        },
+        fill: {
+          fgColor: { rgb: "E10B17" }
+        },
+        border: {
+          bottom: {
+            style: "thin",
+            color: { rgb: "B30000" }
+          }
+        }
+      };
+    }
+
+    // Altura del encabezado
+    worksheet["!rows"] = [{ hpt: 25 }];
+
+    // Ancho dinámico de columnas
+    worksheet["!cols"] = headers.map(key => {
+      const maxContent = Math.max(
+        key.length,
+        ...data.map(row =>
+          String(row[key] ?? "").length
+        )
+      );
+
+      return {
+        wch: Math.min(Math.max(maxContent + 3, 12), 45)
+      };
+    });
+
+    // Congelar encabezados
+    worksheet["!freeze"] = {
+      xSplit: 0,
+      ySplit: 1
+    };
+
+    // Filtros en encabezados
+    worksheet["!autofilter"] = {
+      ref: worksheet["!ref"]
+    };
+  };
+
+  const handleDownload = (data) => {
+
+    const filteredData = data.map(item => {
+
+      const existencia = Number(item.cantExistencia || 0);
+      const mediana = Number(item.medianaAnual || 0);
+
+      const cobertura = calcularCobertura(
+        existencia,
+        mediana
+      );
+
+      const ultimaEntrada = clasificarUltimaEntrada(
+        item.fechaUltEntreda
+      );
+
+      const ultimaSalida = clasificarUltimaSalida(
+        item.fechaUltSalida
+      );
+
+      return {
+        "Código": item.codigo || "",
+        "Descripción": item.descripcion || "",
+        "Unidad de medida": item.um || "",
+        "Bodega": item.bodegaDescripcion || "",
+        "Mediana anual": mediana,
+        "Existencia": existencia,
+        "Cobertura": cobertura === null
+          ? "Sin movimientos"
+          : formatoCobertura(existencia, mediana),
+        "Última entrada": ultimaEntrada.texto,
+        "Última salida": ultimaSalida.texto
+      };
+    });
+
+    // Crear hoja de Excel
+    const worksheet = XLSX.utils.json_to_sheet(filteredData);
+
+    // Aplicar estilos
+    applyStylesToHeaders(worksheet, filteredData);
+
+    // Formato numérico para mediana y existencia
+    filteredData.forEach((_, index) => {
+      const row = index + 2;
+
+      ["E", "F"].forEach(col => {
+        const cell = worksheet[`${col}${row}`];
+
+        if (cell) {
+          cell.z = '#,##0.00';
+        }
+      });
+    });
+
+    // Crear libro
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+      workbook,
+      worksheet,
+      "Inventario"
+    );
+
+    // Generar archivo
+    const excelBuffer = XLSX.write(workbook, {
+      bookType: "xlsx",
+      type: "array",
+      cellStyles: true
+    });
+
+    const dataBlob = new Blob(
+      [excelBuffer],
+      { type: "application/octet-stream" }
+    );
+
+    const fecha = new Date().toLocaleDateString("es-CO").replace(/\//g, "-");
+
+    const filename = `Inventario_Reporte_${fecha}`;
+
+    saveAs(dataBlob, `${filename}.xlsx`);
+  };
+
   return (
     <div className="container">
 
@@ -656,7 +805,7 @@ const Inventario = () => {
         <div className="d-flex align-items-center gap-2">
 
           <button
-            className="btn btn-success"
+            className="btn btn-primary"
             onClick={handleActualizarExistencias}
             disabled={actualizandoExistencias}
           >
@@ -672,6 +821,17 @@ const Inventario = () => {
               </>
             )}
           </button>
+
+          {/* boton de descarga en excel */}
+          <div className="d-flex flex-row">
+            <button
+              title="Descargar Excel"
+              className="btn btn-success"
+              onClick={(e) => handleDownload(datosOrdenados)}
+            >
+              <FaIcons.FaDownload /> Exportar
+            </button>
+          </div>
         </div>
 
       </div>
